@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusTodo</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:800px;margin:20px auto;padding:20px}
+.dark{background:#121212;color:#eee}
+.row{display:flex;gap:8px}
+input[type=text]{flex:1;padding:10px}
+button{padding:10px 14px;cursor:pointer}
+.task{display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px solid #ccc}
+.done{text-decoration:line-through;opacity:.7}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+</style>
+</head>
+<body>
+<h1>FocusTodo</h1>
+
+<div class="row">
+<input id="taskInput" type="text" placeholder="Tambah tugas...">
+<button onclick="addTask()">Tambah</button>
+</div>
+
+<div class="controls">
+<input id="search" type="text" placeholder="Cari tugas..." oninput="render()">
+<button onclick="setFilter('all')">Semua</button>
+<button onclick="setFilter('active')">Aktif</button>
+<button onclick="setFilter('done')">Selesai</button>
+<button onclick="toggleDark()">Dark Mode</button>
+</div>
+
+<div id="tasks"></div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem('tasks')||'[]');
+let filter='all';
+
+function save(){
+ localStorage.setItem('tasks',JSON.stringify(tasks));
+}
+
+function addTask(){
+ const input=document.getElementById('taskInput');
+ const text=input.value.trim();
+ if(!text) return;
+ tasks.push({id:Date.now(),text,done:false});
+ input.value='';
+ save(); render();
+}
+
+function toggleTask(id){
+ tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);
+ save(); render();
+}
+
+function deleteTask(id){
+ tasks=tasks.filter(t=>t.id!==id);
+ save(); render();
+}
+
+function editTask(id){
+ const t=tasks.find(x=>x.id===id);
+ const val=prompt('Edit tugas',t.text);
+ if(val!==null && val.trim()){
+   t.text=val.trim();
+   save(); render();
+ }
+}
+
+function setFilter(f){filter=f; render();}
+
+function toggleDark(){
+ document.body.classList.toggle('dark');
+ localStorage.setItem('dark',document.body.classList.contains('dark'));
+}
+
+if(localStorage.getItem('dark')==='true'){
+ document.body.classList.add('dark');
+}
+
+function render(){
+ const q=document.getElementById('search').value.toLowerCase();
+ let list=tasks.filter(t=>t.text.toLowerCase().includes(q));
+ if(filter==='active') list=list.filter(t=>!t.done);
+ if(filter==='done') list=list.filter(t=>t.done);
+
+ document.getElementById('tasks').innerHTML=list.map(t=>`
+ <div class="task">
+  <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${t.id})">
+  <span class="${t.done?'done':''}">${t.text}</span>
+  <button onclick="editTask(${t.id})">✏️</button>
+  <button onclick="deleteTask(${t.id})">🗑️</button>
+ </div>`).join('');
+}
+render();
+</script>
+</body>
+</html>
